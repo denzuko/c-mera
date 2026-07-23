@@ -260,6 +260,33 @@
   (append c-mera-backend
 	  '(reference-path attribute segments name value)))
 
+;;; =======================
+;;;      hcl symbols
+;;; =======================
+
+;; the hcl syntax names that collide with CL symbols (BLOCK is a
+;; standard special operator)
+(defparameter hcl-symbols
+  '(block))
+
+;; symbols not shadowed but exported
+(defparameter hcl-syntax-symbols
+  '(attr))
+
+(defparameter hcl-exports
+  (append default-exports
+	  hcl-symbols
+	  hcl-syntax-symbols
+	  cl-symbols))
+
+(defparameter hcl-swap
+  (append hcl-symbols hcl-syntax-symbols))
+
+;; ast + slot symbols exported from cm-hcl itself
+(defparameter hcl-backend
+  (append declarative-backend
+	  '(block-definition type labels)))
+
 ;;; ===========================
 ;;;       core package
 ;;; ===========================
@@ -397,6 +424,13 @@
   (:use :common-lisp :c-mera)
   (:export :split-on-dot :reference-or-identifier))
 
+;; c-mera hcl package
+(defpackage* :cm-hcl
+  (:shadow-symbols () :export-symbols hcl-backend)
+  (:use :common-lisp :c-mera :cm-declarative)
+  (:import-from :cl-user :hcl-symbols :hcl-swap)
+  (:export :simple-print))
+
 
 ;;; ============================
 ;;;     c-mera user packages
@@ -447,6 +481,13 @@
   (:shadowing-import-from :cm-glsl :switch-reader
 			  :cl-reader :cm-reader))
 
+;; c-mera hcl user package
+(defpackage* :cmu-hcl
+  (:shadow-symbols hcl-symbols :export-symbols hcl-exports)
+  (:use :common-lisp)
+  (:import-from :c-mera :flatten :print! :quoty :cintern)
+  (:import-from :cm-hcl :simple-print))
+
 ;;; ==================
 ;;;    swap packages
 ;;; ===================
@@ -470,6 +511,10 @@
 
 ;; c-mera glsl swap
 (defpackage :cms-glsl
+  (:use))
+
+;; c-mera hcl swap
+(defpackage :cms-hcl
   (:use))
 
 
@@ -564,6 +609,16 @@
 	       (:file "src/declarative/utils"))
   :depends-on ("c-mera"))
 
+(asdf:defsystem cm-hcl
+  :name "c-mera hcl"
+  :version "1.1.0"
+  :serial t
+  :components ((:file "src/hcl/nodes")
+	       (:file "src/hcl/pretty")
+	       (:file "src/hcl/syntax")
+	       (:file "src/hcl/cm-hcl"))
+  :depends-on ("c-mera" "cm-declarative"))
+
 
 ;; user systems
 
@@ -611,6 +666,13 @@
 	       "cmu-c"
 	       "cm-glsl"))
 
+(asdf:defsystem cmu-hcl
+  :name "c-mera user hcl"
+  :version "1.1.0"
+  :components ((:file "src/hcl/cmu-hcl"))
+  :depends-on ("c-mera"
+	       "cm-hcl"))
+
 ;; swap systems
 
 (asdf:defsystem cms-c
@@ -637,3 +699,8 @@
   :name "c-mera swap glsl"
   :version "1.1.0"
   :depends-on ("cmu-glsl"))
+
+(asdf:defsystem cms-hcl
+  :name "c-mera swap hcl"
+  :version "1.1.0"
+  :depends-on ("cmu-hcl"))

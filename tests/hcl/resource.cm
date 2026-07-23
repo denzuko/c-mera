@@ -1,0 +1,5 @@
+(block resource ("aws_instance" "web")
+  (attr ami "ami-0abcdef1234567890")
+  (attr instance_type "t2.micro")
+  (block tags ()
+    (attr Name "web-server")))
