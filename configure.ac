@@ -8,7 +8,7 @@ AC_CONFIG_SRCDIR([c-mera.asd])
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_FILES(Makefile
 				util/build/dump-c.lisp    util/build/dump-cuda.lisp util/build/dump-cxx.lisp
-				util/build/dump-glsl.lisp util/build/dump-opencl.lisp)
+				util/build/dump-glsl.lisp util/build/dump-opencl.lisp util/build/dump-wasm.lisp)
 
 AC_PROG_CC
 

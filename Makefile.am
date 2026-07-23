@@ -1,15 +1,17 @@
-bin_PROGRAMS = cm cm-c cm-cxx cm-glsl cm-cuda cm-opencl
+bin_PROGRAMS = cm cm-c cm-cxx cm-glsl cm-cuda cm-opencl cm-wasm
 
 AUTOMAKE_OPTIONS = subdir-objects
 
-cm_c_SOURCES = c-mera.asd \
-			   src/c-mera/version.lisp \
-			   src/c-mera/cmd.lisp \
-			   src/c-mera/utils.lisp \
-			   src/c-mera/nodes.lisp \
-			   src/c-mera/traverser.lisp \
-			   src/c-mera/pretty.lisp \
-			   src/c-mera/c-mera.lisp \
+c_mera_core_SOURCES = c-mera.asd \
+				   src/c-mera/version.lisp \
+				   src/c-mera/cmd.lisp \
+				   src/c-mera/utils.lisp \
+				   src/c-mera/nodes.lisp \
+				   src/c-mera/traverser.lisp \
+				   src/c-mera/pretty.lisp \
+				   src/c-mera/c-mera.lisp
+
+cm_c_SOURCES = $(c_mera_core_SOURCES) \
 			   src/c/utils.lisp \
 			   src/c/nodes.lisp \
 			   src/c/traverser.lisp \
@@ -42,6 +44,12 @@ cm_opencl_SOURCES = src/opencl/nodes.lisp \
 					src/opencl/pretty.lisp \
 					src/opencl/cm-opencl.lisp
 
+cm_wasm_SOURCES = src/wasm/nodes.lisp \
+				  src/wasm/pretty.lisp \
+				  src/wasm/syntax.lisp \
+				  src/wasm/cm-wasm.lisp \
+				  src/wasm/cmu-wasm.lisp
+
 # since we store $(bindir) in the front-end program we have to make sure to recompile
 # when the Makefile changes (potential change of prefix.
 cm_SOURCES = src/front/cm.c
@@ -64,7 +72,10 @@ cm-cuda$(EXEEXT): $(cm_c_SOURCES) $(cm_cxx_SOURCES) $(cm_cuda_SOURCES)
 cm-opencl$(EXEEXT): $(cm_c_SOURCES) $(cm_cxx_SOURCES) $(cm_opencl_SOURCES)
 	@LISP_PROG@ @DYNAMIC_SPACE_SPEC@ @LISP_LOAD_ARG@ util/build/dump-opencl.lisp
 
+cm-wasm$(EXEEXT): $(c_mera_core_SOURCES) $(cm_wasm_SOURCES)
+	@LISP_PROG@ @DYNAMIC_SPACE_SPEC@ @LISP_LOAD_ARG@ util/build/dump-wasm.lisp
+
 EXTRA_DIST = util/build/dump-c.lisp   util/build/dump-glsl.lisp \
 			 util/build/dump-cxx.lisp util/build/dump-cuda.lisp \
-			 util/build/dump-opencl.lisp
+			 util/build/dump-opencl.lisp util/build/dump-wasm.lisp
 

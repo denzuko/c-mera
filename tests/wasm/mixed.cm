@@ -1,0 +1,8 @@
+(module
+  (func $calc
+    (param $a i32)
+    (result i32)
+    (local $tmp i32)
+    (local.set $tmp (i32.mul (local.get $a) (i32.const 2)))
+    (i32.sub (local.get $tmp) (i32.const 1)))
+  (export "calc" $calc))

@@ -245,6 +245,46 @@
 (defparameter glsl-swap
   (append glsl-symbols glsl-syntax))
 
+;;; =======================
+;;;     wasm symbols
+;;; =======================
+
+;; wasm does not extend c-symbols: WAT's grammar has no C ancestor
+;; (see CHANGELOG / backend design notes), so this is its own list,
+;; not an append onto c-symbols the way glsl/cuda/opencl are.
+
+;; the only wasm syntax name that collides with a CL symbol
+(defparameter wasm-symbols
+  '(export))
+
+;; symbols not shadowed but exported
+(defparameter wasm-syntax
+  '(module func call
+    i32.add i32.sub i32.mul
+    i64.add i64.sub i64.mul
+    f32.add f32.sub f32.mul
+    f64.add f64.sub f64.mul
+    i32.const i64.const f32.const f64.const
+    local.get local.set))
+
+(defparameter wasm-exports
+  (append default-exports
+	  wasm-symbols
+	  wasm-syntax
+	  cl-symbols))
+
+(defparameter wasm-swap
+  (append wasm-symbols wasm-syntax))
+
+;; ast + slot symbols exported from cm-wasm itself (class names and
+;; slot names together, the same shape as c-mera-backend/c-backend)
+(defparameter wasm-backend
+  (append c-mera-backend
+	  '(module-definition func-definition param-definition
+	    result-definition local-definition export-definition
+	    const-instr binary-instr local-get local-set call-instr
+	    params result locals body name target type value opcode)))
+
 ;;; ===========================
 ;;;       core package
 ;;; ===========================
@@ -374,6 +414,15 @@
   (:shadow :switch-reader :cl-reader :cm-reader)
   (:import-from :cl-user :glsl-symbols :glsl-swap))
 
+;; c-mera wasm package -- unlike glsl/cuda/opencl this does NOT
+;; (:use :cm-c): WAT's grammar shares nothing with C's expression
+;; syntax, so there's nothing to inherit.
+(defpackage* :cm-wasm
+  (:shadow-symbols () :export-symbols wasm-backend)
+  (:use :common-lisp :c-mera)
+  (:import-from :cl-user :wasm-symbols :wasm-swap)
+  (:export :simple-print))
+
 
 ;;; ============================
 ;;;     c-mera user packages
@@ -424,6 +473,13 @@
   (:shadowing-import-from :cm-glsl :switch-reader
 			  :cl-reader :cm-reader))
 
+;; c-mera wasm user package
+(defpackage* :cmu-wasm
+  (:shadow-symbols wasm-symbols :export-symbols wasm-exports)
+  (:use :common-lisp)
+  (:import-from :c-mera :flatten :print! :quoty :cintern)
+  (:import-from :cm-wasm :simple-print))
+
 ;;; ==================
 ;;;    swap packages
 ;;; ===================
@@ -447,6 +503,10 @@
 
 ;; c-mera glsl swap
 (defpackage :cms-glsl
+  (:use))
+
+;; c-mera wasm swap
+(defpackage :cms-wasm
   (:use))
 
 
@@ -532,6 +592,16 @@
 	       (:file "src/glsl/cm-glsl"))
   :depends-on ("c-mera" "cm-c"))
 
+(asdf:defsystem cm-wasm
+  :name "c-mera wasm"
+  :version "1.1.0"
+  :serial t
+  :components ((:file "src/wasm/nodes")
+	       (:file "src/wasm/pretty")
+	       (:file "src/wasm/syntax")
+	       (:file "src/wasm/cm-wasm"))
+  :depends-on ("c-mera"))
+
 
 ;; user systems
 
@@ -579,6 +649,13 @@
 	       "cmu-c"
 	       "cm-glsl"))
 
+(asdf:defsystem cmu-wasm
+  :name "c-mera user wasm"
+  :version "1.1.0"
+  :components ((:file "src/wasm/cmu-wasm"))
+  :depends-on ("c-mera"
+	       "cm-wasm"))
+
 ;; swap systems
 
 (asdf:defsystem cms-c
@@ -605,3 +682,8 @@
   :name "c-mera swap glsl"
   :version "1.1.0"
   :depends-on ("cmu-glsl"))
+
+(asdf:defsystem cms-wasm
+  :name "c-mera swap wasm"
+  :version "1.1.0"
+  :depends-on ("cmu-wasm"))

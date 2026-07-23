@@ -1,0 +1,10 @@
+(module
+  (func $double
+    (param $x i32)
+    (result i32)
+    (i32.mul (local.get $x) (i32.const 2)))
+  (func $quadruple
+    (param $x i32)
+    (result i32)
+    (call $double (call $double (local.get $x))))
+  (export "quadruple" $quadruple))
