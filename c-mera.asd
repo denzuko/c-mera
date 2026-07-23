@@ -394,7 +394,8 @@
 ;; is nothing here to inherit.
 (defpackage* :cm-declarative
   (:shadow-symbols () :export-symbols declarative-backend)
-  (:use :common-lisp :c-mera))
+  (:use :common-lisp :c-mera)
+  (:export :split-on-dot :reference-or-identifier))
 
 
 ;;; ============================
@@ -559,7 +560,8 @@
   :version "1.1.0"
   :serial t
   :components ((:file "src/declarative/nodes")
-	       (:file "src/declarative/pretty"))
+	       (:file "src/declarative/pretty")
+	       (:file "src/declarative/utils"))
   :depends-on ("c-mera"))
 
 
