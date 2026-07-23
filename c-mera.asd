@@ -260,6 +260,33 @@
   (append c-mera-backend
 	  '(reference-path attribute segments name value)))
 
+;;; =======================
+;;;      rego symbols
+;;; =======================
+
+;; the rego syntax names that collide with CL symbols
+(defparameter rego-symbols
+  '(package < > <= >=))
+
+;; symbols not shadowed but exported
+(defparameter rego-syntax-symbols
+  '(default rule == !=))
+
+(defparameter rego-exports
+  (append default-exports
+	  rego-symbols
+	  rego-syntax-symbols
+	  cl-symbols))
+
+(defparameter rego-swap
+  (append rego-symbols rego-syntax-symbols))
+
+;; ast + slot symbols exported from cm-rego itself
+(defparameter rego-backend
+  (append declarative-backend
+	  '(package-declaration rule-definition comparison-expression
+	    default-p body path operator left right)))
+
 ;;; ===========================
 ;;;       core package
 ;;; ===========================
@@ -397,6 +424,13 @@
   (:use :common-lisp :c-mera)
   (:export :split-on-dot :reference-or-identifier))
 
+;; c-mera rego package
+(defpackage* :cm-rego
+  (:shadow-symbols () :export-symbols rego-backend)
+  (:use :common-lisp :c-mera :cm-declarative)
+  (:import-from :cl-user :rego-symbols :rego-swap)
+  (:export :simple-print))
+
 
 ;;; ============================
 ;;;     c-mera user packages
@@ -447,6 +481,13 @@
   (:shadowing-import-from :cm-glsl :switch-reader
 			  :cl-reader :cm-reader))
 
+;; c-mera rego user package
+(defpackage* :cmu-rego
+  (:shadow-symbols rego-symbols :export-symbols rego-exports)
+  (:use :common-lisp)
+  (:import-from :c-mera :flatten :print! :quoty :cintern)
+  (:import-from :cm-rego :simple-print))
+
 ;;; ==================
 ;;;    swap packages
 ;;; ===================
@@ -470,6 +511,10 @@
 
 ;; c-mera glsl swap
 (defpackage :cms-glsl
+  (:use))
+
+;; c-mera rego swap
+(defpackage :cms-rego
   (:use))
 
 
@@ -564,6 +609,16 @@
 	       (:file "src/declarative/utils"))
   :depends-on ("c-mera"))
 
+(asdf:defsystem cm-rego
+  :name "c-mera rego"
+  :version "1.1.0"
+  :serial t
+  :components ((:file "src/rego/nodes")
+	       (:file "src/rego/pretty")
+	       (:file "src/rego/syntax")
+	       (:file "src/rego/cm-rego"))
+  :depends-on ("c-mera" "cm-declarative"))
+
 
 ;; user systems
 
@@ -611,6 +666,13 @@
 	       "cmu-c"
 	       "cm-glsl"))
 
+(asdf:defsystem cmu-rego
+  :name "c-mera user rego"
+  :version "1.1.0"
+  :components ((:file "src/rego/cmu-rego"))
+  :depends-on ("c-mera"
+	       "cm-rego"))
+
 ;; swap systems
 
 (asdf:defsystem cms-c
@@ -637,3 +699,8 @@
   :name "c-mera swap glsl"
   :version "1.1.0"
   :depends-on ("cmu-glsl"))
+
+(asdf:defsystem cms-rego
+  :name "c-mera swap rego"
+  :version "1.1.0"
+  :depends-on ("cmu-rego"))

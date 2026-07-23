@@ -1,0 +1,7 @@
+(package example authz)
+
+(default allow false)
+
+(rule allow
+  (== input.method "GET")
+  (== input.path "/health"))
