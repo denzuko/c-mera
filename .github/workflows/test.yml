@@ -1,0 +1,41 @@
+name: test
+
+# Builds all six generators and runs the existing tests/ corpus (a
+# compile -> run -> diff-against-expected-output harness that already
+# existed in this repo but was never wired into CI).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq
+          build-essential autoconf automake libtool gcc g++ libcurl4-openssl-dev
+
+      - name: Install Roswell
+        run: curl -L https://raw.githubusercontent.com/roswell/roswell/release/scripts/install-for-ci.sh | sh
+
+      - name: Select SBCL and install qlot
+        run: |
+          ros install sbcl-bin
+          ros use sbcl-bin
+          ros install qlot
+          echo "$HOME/.roswell/bin" >> "$GITHUB_PATH"
+
+      - name: Install Lisp dependencies (reproducible, pinned by qlfile.lock)
+        run: qlot install
+
+      - name: Configure and build all generators
+        run: |
+          autoreconf -fi
+          ./configure
+          qlot exec make cm cm-c cm-cxx cm-glsl cm-cuda cm-opencl
+
+      - name: Run the test corpus
+        run: make -C tests

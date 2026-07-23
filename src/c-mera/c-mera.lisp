@@ -9,43 +9,42 @@
 	 ;; Preserve case, and parse convenient stuff
 	 (setf (readtable-case *readtable*) :invert)
 	 ,@macro-character
-	 ;(handler-case
-	     (with-open-file (in file)
-	       (loop for s-expr = (read in nil nil nil) while s-expr do ;; TODO CHECK call
-		    (let* ((s-expr (eval s-expr))
-			   (evaluated (if (listp s-expr)
-					  s-expr
-					  (list s-expr))))
-		      (when (typep (car evaluated) 'node)
-			(setf asts (append asts evaluated))))))
-
-	   ;; TODO
-	   ;; Standard clozure error handling breaks console.
-	   ;; This hanlder-case  is only a tentative fix 
-	   ;#+clozure (error (err) (let ((*print-pretty* t))
-	   ;			    (format *error-output* "~a" err))))
+	 (with-open-file (in file)
+	   (loop with form-index = 0
+		 for s-expr = (read in nil nil nil) while s-expr do
+		 (incf form-index)
+		 (handler-case
+		     (let* ((s-expr (eval s-expr))
+			    (evaluated (if (listp s-expr)
+					   s-expr
+					   (list s-expr))))
+		       (when (typep (car evaluated) 'node)
+			 (setf asts (append asts evaluated))))
+		   (error (err)
+		     (format *error-output*
+			     "~&c-mera: error reading top-level form ~a of ~a: ~a~%"
+			     form-index file err)
+		     (error err)))))
 	 ;; Return single AST
 	 (nodelist asts)))
      (defun ,string-reader (str)
-       "Rread c-mera source string and return AST"
+       "Read c-mera source string and return AST"
        (let ((asts nil)
 	     (*readtable* (copy-readtable nil)))
 	 ;; Preserve case, and parse convenient stuff
 	 (setf (readtable-case *readtable*) :invert)
 	 ,@macro-character
-	 ;(handler-case
+	 (handler-case
 	     (let* ((s-expr (eval (read-from-string str)))
 		    (evaluated (if (listp s-expr)
 				   s-expr
 				   (list s-expr))))
 	       (when (typep (car evaluated) 'node)
 		 (setf asts evaluated)))
-
-	   ;; TODO
-	   ;; Standard clozure error handling breaks console.
-	   ;; This hanlder-case  is only a tentative fix 
-	   ;#+clozure (error (err) (let ((*print-pretty* t))
-	   ;			    (format *error-output* "~a" err))))
+	   (error (err)
+	     (format *error-output*
+		     "~&c-mera: error reading source string: ~a~%" err)
+	     (error err)))
 	 ;; Return single AST
 	 (nodelist asts)))))
 	     

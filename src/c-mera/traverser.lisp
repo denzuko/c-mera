@@ -276,8 +276,11 @@
 ;;; Simply print all node types while traversing the tree.
 (defclass debug-traverser ()())
 (defmethod traverser :before ((debug debug-traverser) (item t) level)
-  (format t "~&~a~a~%" 
-	  (eval `(concatenate 'string ,@(loop for i from 0 to level collect " ")))
+  "Print each node's class name, indented to its depth. Was building the
+indent string via EVAL on a spliced CONCATENATE form; replaced with the
+primitive built for exactly this, MAKE-STRING."
+  (format t "~&~a~a~%"
+	  (make-string (1+ level) :initial-element #\Space)
 	  (class-name (class-of item))))
 
 (defclass copy-traverser ()

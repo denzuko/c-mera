@@ -1,5 +1,11 @@
 ;; @configure_input@
 (require :asdf)
+;; Reproducible-dependency support: if this tree was set up with
+;; `qlot install` (see qlfile), load its project-local ASDF
+;; configuration before resolving any secondary systems below.
+(let ((qlot-setup (merge-pathnames ".qlot/setup.lisp" #P"@abs_top_srcdir@/")))
+  (when (probe-file qlot-setup)
+    (load qlot-setup)))
 (let ((asdf:*central-registry* (cons #P"@abs_top_srcdir@/" asdf:*central-registry*)))
   (require :c-mera)
   (require :cms-glsl))
