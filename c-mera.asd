@@ -245,6 +245,38 @@
 (defparameter glsl-swap
   (append glsl-symbols glsl-syntax))
 
+;;; =======================
+;;;      rust symbols
+;;; =======================
+
+;; Self-contained on core c-mera, not built on cm-c: reusing cm-c's
+;; INFIX-EXPRESSION pulls in its proxy-node/info-stack
+;; parenthesization machinery, designed for C's fuller grammar --
+;; more coupling than benefit for this MVP's much smaller surface.
+
+;; the rust syntax names that collide with CL symbols
+(defparameter rust-symbols
+  '(+ - * / < > <= >= let))
+
+;; symbols not shadowed but exported
+(defparameter rust-syntax-symbols
+  '(fn == !=))
+
+(defparameter rust-exports
+  (append default-exports
+	  rust-symbols
+	  rust-syntax-symbols
+	  cl-symbols))
+
+(defparameter rust-swap
+  (append rust-symbols rust-syntax-symbols))
+
+;; ast + slot symbols exported from cm-rust itself
+(defparameter rust-backend
+  (append c-mera-backend
+	  '(fn-definition fn-param binary-expression let-binding
+	    params return-type body operator left right name type value)))
+
 ;;; ===========================
 ;;;       core package
 ;;; ===========================
@@ -374,6 +406,14 @@
   (:shadow :switch-reader :cl-reader :cm-reader)
   (:import-from :cl-user :glsl-symbols :glsl-swap))
 
+;; c-mera rust package -- does NOT :use :cm-c; see the comment by
+;; rust-symbols above for why.
+(defpackage* :cm-rust
+  (:shadow-symbols () :export-symbols rust-backend)
+  (:use :common-lisp :c-mera)
+  (:import-from :cl-user :rust-symbols :rust-swap)
+  (:export :simple-print))
+
 
 ;;; ============================
 ;;;     c-mera user packages
@@ -424,6 +464,13 @@
   (:shadowing-import-from :cm-glsl :switch-reader
 			  :cl-reader :cm-reader))
 
+;; c-mera rust user package
+(defpackage* :cmu-rust
+  (:shadow-symbols rust-symbols :export-symbols rust-exports)
+  (:use :common-lisp)
+  (:import-from :c-mera :flatten :print! :quoty :cintern)
+  (:import-from :cm-rust :simple-print))
+
 ;;; ==================
 ;;;    swap packages
 ;;; ===================
@@ -447,6 +494,10 @@
 
 ;; c-mera glsl swap
 (defpackage :cms-glsl
+  (:use))
+
+;; c-mera rust swap
+(defpackage :cms-rust
   (:use))
 
 
@@ -532,6 +583,17 @@
 	       (:file "src/glsl/cm-glsl"))
   :depends-on ("c-mera" "cm-c"))
 
+(asdf:defsystem cm-rust
+  :name "c-mera rust"
+  :version "1.1.0"
+  :serial t
+  :components ((:file "src/rust/nodes")
+	       (:file "src/rust/pretty")
+	       (:file "src/rust/syntax")
+	       (:file "src/rust/cm-rust"))
+  :depends-on ("c-mera"))
+
+
 
 ;; user systems
 
@@ -579,6 +641,13 @@
 	       "cmu-c"
 	       "cm-glsl"))
 
+(asdf:defsystem cmu-rust
+  :name "c-mera user rust"
+  :version "1.1.0"
+  :components ((:file "src/rust/cmu-rust"))
+  :depends-on ("c-mera"
+	       "cm-rust"))
+
 ;; swap systems
 
 (asdf:defsystem cms-c
@@ -605,3 +674,8 @@
   :name "c-mera swap glsl"
   :version "1.1.0"
   :depends-on ("cmu-glsl"))
+
+(asdf:defsystem cms-rust
+  :name "c-mera swap rust"
+  :version "1.1.0"
+  :depends-on ("cmu-rust"))
