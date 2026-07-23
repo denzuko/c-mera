@@ -245,6 +245,21 @@
 (defparameter glsl-swap
   (append glsl-symbols glsl-syntax))
 
+;;; =======================
+;;;  declarative symbols
+;;; =======================
+
+;; Shared base for declarative-document backends (Rego, HCL). No
+;; C ancestor -- these targets have nothing in common with C's
+;; expression grammar, unlike glsl/cuda/opencl. Deliberately just
+;; the two primitives that are textually identical across both
+;; languages' grammars (see src/declarative/nodes.lisp); each
+;; backend's own top-level constructs (Rego rules, HCL blocks) stay
+;; in that backend's own package rather than being forced in here.
+(defparameter declarative-backend
+  (append c-mera-backend
+	  '(reference-path attribute segments name value)))
+
 ;;; ===========================
 ;;;       core package
 ;;; ===========================
@@ -373,6 +388,13 @@
   (:use :c-mera :cm-c)
   (:shadow :switch-reader :cl-reader :cm-reader)
   (:import-from :cl-user :glsl-symbols :glsl-swap))
+
+;; shared base for declarative-document backends (Rego, HCL) -- does
+;; NOT :use :cm-c, same reasoning as glsl/cuda/opencl using it: there
+;; is nothing here to inherit.
+(defpackage* :cm-declarative
+  (:shadow-symbols () :export-symbols declarative-backend)
+  (:use :common-lisp :c-mera))
 
 
 ;;; ============================
@@ -531,6 +553,14 @@
 	       (:file "src/glsl/pretty")
 	       (:file "src/glsl/cm-glsl"))
   :depends-on ("c-mera" "cm-c"))
+
+(asdf:defsystem cm-declarative
+  :name "c-mera declarative"
+  :version "1.1.0"
+  :serial t
+  :components ((:file "src/declarative/nodes")
+	       (:file "src/declarative/pretty"))
+  :depends-on ("c-mera"))
 
 
 ;; user systems
