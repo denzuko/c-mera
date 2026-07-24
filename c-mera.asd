@@ -55,6 +55,7 @@
 	    character number string function
 	    check-and-get-name decl-blocker-extra-nodes
 	    renamer name-map
+	    write-escaped-string
 	    *enabled-warnings* *suppressed-warnings*))
 
 (defparameter c-backend
@@ -306,6 +307,7 @@
 	   :make-proxy :del-proxy :info-size
 	   :node-slot
 	   :delprettymethod
+	   :pp :print-child
 
 	   ;; delete
 	   ;:print!

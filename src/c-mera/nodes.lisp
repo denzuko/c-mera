@@ -72,6 +72,23 @@
 
 ;;; Leaf nodes
 (defleaf identifier (identifier))
+
+(defmethod initialize-instance :after ((node identifier) &key &allow-other-keys)
+  "Guard against silently losing an identifier's name. Common Lisp's
+reader turns the bare token `nil` into its own false/empty-list
+special rather than an ordinary name-holding symbol, so an identifier
+whose value happens to be NIL would otherwise have its name silently
+dropped by the leaf printer's (WHEN val ...) truthiness check three
+layers removed from here, with no error at all. Fail loudly instead,
+at the point the mistake was actually made."
+  (when (null (slot-value node 'identifier))
+    (error "An identifier was constructed with a name of NIL. Common ~
+Lisp's reader turns the bare token `nil` into its own false/empty-list ~
+special rather than an ordinary symbol, so this name would silently ~
+vanish when printed instead of appearing in the output. Use a ~
+different name, or escape it (e.g. |nil|) if the target language ~
+genuinely needs that literal token.")))
+
 (defleaf number-literal (number))
 (defleaf string-literal (string))
 (defleaf character-literal (character))

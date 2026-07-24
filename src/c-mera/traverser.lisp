@@ -254,6 +254,14 @@
 		(node-slot (x) `(slot-value item ',x)))
        ,@body)))
 
+(defun print-child (pp child level)
+  "Traverse CHILD if present; a no-op for an absent (nil) subnode.
+Any backend writing raw DEFMETHOD traverser methods -- rather than
+using DEFPRETTYMETHOD, whose :BEFORE/:AFTER qualifiers get automatic
+subnode recursion for free -- needs exactly this, so it lives here
+once instead of being reinvented per backend."
+  (when child (traverser pp child level)))
+
 
 ;;; This traverser removes ambiguous nested nodelists.
 (defclass nodelist-traverser ()())

@@ -223,3 +223,37 @@
 ;;; Contains mapping of S-Expr to line and file informations.
 (defparameter *line-hash* (make-hash-table :test 'equal))
 (defparameter *file-hash* (make-hash-table :test 'equal))
+
+(defun write-escaped-string (string stream)
+  "Write STRING to STREAM as a double-quoted literal, escaping what
+would otherwise let a string VALUE break out of its own quotes and be
+read back as target-language SYNTAX instead of data.
+
+Deliberately narrower than escaping every backslash: c-mera's existing
+convention (see tests/c.decl.00.lisp, which types the literal two
+characters backslash-n to get \\n in generated C) is that a caller who
+wants a target-language escape sequence writes it themselves, and
+mid-string backslashes are left untouched here so that keeps working.
+The one gap that leaves is a string ending in an odd run of literal
+backslashes, which would otherwise escape our own closing quote --
+closed separately below, since it doesn't depend on treating every
+backslash as meaningful.
+
+Every backend shares the leaf printer that calls this, so a fix here
+protects string values in C, C++, CUDA, GLSL, OpenCL, WASM, Rego, HCL,
+and Rust output alike, not just one of them."
+  (write-char #\" stream)
+  (loop for char across string do
+    (case char
+      (#\"        (write-string "\\\"" stream))
+      (#\Newline  (write-string "\\n" stream))
+      (#\Tab      (write-string "\\t" stream))
+      (#\Return   (write-string "\\r" stream))
+      (t (write-char char stream))))
+  (let ((trailing-backslashes
+	  (loop for i from (1- (length string)) downto 0
+		while (eql (char string i) #\\)
+		count t)))
+    (when (oddp trailing-backslashes)
+      (write-char #\\ stream)))
+  (write-char #\" stream))
