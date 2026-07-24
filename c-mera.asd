@@ -307,6 +307,7 @@
 	   :make-proxy :del-proxy :info-size
 	   :node-slot
 	   :delprettymethod
+	   :pp :print-child
 
 	   ;; delete
 	   ;:print!

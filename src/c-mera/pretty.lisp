@@ -22,6 +22,8 @@
 		(format stream "'\\n'"))
 	       ((eql val #\')
 		(format stream "'\\''"))
+	       ((eql val #\\)
+		(format stream "'\\\\'"))
 	       (t (format stream "'~a'" val))))
 	    ((floatp val) (format stream "~a"
 				  (substitute #\e #\d
