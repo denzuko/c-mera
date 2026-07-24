@@ -1,18 +1,5 @@
 (in-package :cm-wasm)
 
-;; WITH-PP's expansion refers to C-MERA::PP literally (it isn't
-;; exported; cm-c only ever reaches it indirectly through
-;; DEFPRETTYMETHOD, itself defined in :c-mera so it shares the same
-;; literal symbol). Writing raw DEFMETHOD here instead means every pp
-;; parameter below must be this exact symbol, not a fresh CM-WASM::PP.
-(eval-when (:compile-toplevel :load-toplevel :execute)
-  (shadowing-import 'c-mera::pp))
-
-(defun print-child (pp child level)
-  "Traverse CHILD if present; a no-op for absent (nil) optional subnodes
-such as an empty params or locals list."
-  (when child (traverser pp child level)))
-
 (with-pp
 
   (defmethod traverser ((pp pretty-printer) (item module-definition) level)
@@ -102,6 +89,7 @@ such as an empty params or locals list."
       (format stream "(call ")
       (print-child pp identifier level)
       (when arguments
-        (format stream " ")
-        (traverser pp arguments level))
+        (loop for arg in (slot-value arguments 'nodes)
+	      do (format stream " ")
+		 (traverser pp arg level)))
       (format stream ")"))))

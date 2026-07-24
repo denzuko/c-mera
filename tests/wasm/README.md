@@ -19,3 +19,8 @@ built-in WebAssembly runtime:
 Follow-up: a FiveAM-based harness (see the hygiene branch) that shells
 out to `wat2wasm` and a WASM runtime to check these automatically,
 mirroring what this file currently only documents by hand.
+
+- `multiarg.cm` -- exports `sum(x)` = `add3(x, 10, 100)`, a
+  multi-argument call. Regression test for a confirmed formatting bug
+  found during audit (missing separators between call arguments,
+  e.g. `(call $f (a)(b)(c))`); `sum(5)` => `115`.

@@ -1,0 +1,12 @@
+(module
+  (func $add3
+    (param $a i32)
+    (param $b i32)
+    (param $c i32)
+    (result i32)
+    (i32.add (i32.add (local.get $a) (local.get $b)) (local.get $c)))
+  (func $sum
+    (param $x i32)
+    (result i32)
+    (call $add3 (local.get $x) (i32.const 10) (i32.const 100)))
+  (export "sum" $sum))
