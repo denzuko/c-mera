@@ -4,30 +4,6 @@
   "Define a c-mera Rego syntax macro, interned into :CMU-REGO."
   `(defsyntax ,tags (:cmu-rego) ,lambda-list ,@body))
 
-(defun split-on-dot (string)
-  "Split STRING on every '.' into a list of substrings."
-  (loop with start = 0
-	for pos = (position #\. string :start start)
-	collect (subseq string start pos) into parts
-	while pos
-	do (setf start (1+ pos))
-	finally (return parts)))
-
-(defun reference-or-identifier (form)
-  "Turn a bare dotted symbol like INPUT.METHOD into a REFERENCE-PATH
-constructor call over its dot-separated segments (exercising
-cm-declarative's shared primitive); a symbol with no dot becomes a
-plain IDENTIFIER call. Anything else -- a string, a number, or an
-already-built form such as a nested comparison -- is handed to
-MAKE-NODE, which already knows how to wrap each of those correctly."
-  (if (and (symbolp form) (not (keywordp form)) form)
-      (let ((parts (split-on-dot (symbol-name form))))
-	(if (rest parts)
-	    `(reference-path
-	      (make-nodelist ,(mapcar (lambda (p) `(identifier ',(intern p))) parts)))
-	    `(identifier ',form)))
-      `(make-node ,form)))
-
 (rego-syntax package (&rest segments)
   "package <dotted-path>; accepts (package foo.bar) or (package foo bar)."
   (if (rest segments)
