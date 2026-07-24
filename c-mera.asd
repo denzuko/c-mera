@@ -55,6 +55,7 @@
 	    character number string function
 	    check-and-get-name decl-blocker-extra-nodes
 	    renamer name-map
+	    write-escaped-string
 	    *enabled-warnings* *suppressed-warnings*))
 
 (defparameter c-backend

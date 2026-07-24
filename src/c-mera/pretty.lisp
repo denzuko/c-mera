@@ -9,7 +9,7 @@
 	(when val
 	  (cond 
 	    ((stringp val)
-	     (format stream "\"~a\"" val))
+	     (write-escaped-string val stream))
 	    ((characterp val)
 	     (cond
 	       ((eql val #\tab)
